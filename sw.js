@@ -1,5 +1,5 @@
 // إنجزني service worker: كاش بسيط عشان التطبيق يفتح بسرعة ويشتغل لو النت ضعيف.
-const CACHE = 'anjezny-v39';
+const CACHE = 'anjezny-v40';
 const SHELL = [
     './',
     'index.html',
@@ -8,6 +8,8 @@ const SHELL = [
     'app.js',
     'providers.js',
     'reviews.js',
+    'requests.js',
+    'rate.html',
     'hero.jpg',
     'logo-header.png',
     'founder-v7.jpg',
@@ -58,7 +60,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // قايمة الصنايعية: الشبكة أولاً عشان أي تحديث يظهر فورًا، والكاش احتياطي لو النت قطع
-    if (url.pathname.endsWith('providers.js') || url.pathname.endsWith('reviews.js')) {
+    if (url.pathname.endsWith('providers.js') || url.pathname.endsWith('reviews.js') || url.pathname.endsWith('requests.js')) {
         event.respondWith(
             fetch(req)
                 .then((res) => {
