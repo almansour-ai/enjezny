@@ -10,8 +10,10 @@
             .trim();
     };
 
-    var REVIEW_FORM_URL = 'https://tally.so/r/WJzlAk';
     var ALL_REVIEWS = (typeof REVIEWS !== 'undefined' && Array.isArray(REVIEWS)) ? REVIEWS : [];
+    var ALL_REQUESTS = (typeof REQUESTS !== 'undefined' && Array.isArray(REQUESTS)) ? REQUESTS : [];
+    var JOB_IDS = {};
+    ALL_REQUESTS.forEach(function (j) { JOB_IDS[j.id] = 1; });
 
     var CATS = [
         { id: 'all', label: 'الكل', kinds: null, icon: '<path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/>' },
@@ -25,8 +27,9 @@
 
     function catById(id) { return CATS.filter(function (c) { return c.id === id; })[0]; }
 
+    // التقييم بيظهر بس لو مربوط بشغل متسجل إنه خلص، ومش مخفي من لوحة التحكم
     function reviewsFor(id) {
-        return ALL_REVIEWS.filter(function (r) { return r.p === id; });
+        return ALL_REVIEWS.filter(function (r) { return r.p === id && !r.h && r.r && JOB_IDS[r.r]; });
     }
 
     function starsText(n) {
@@ -146,13 +149,6 @@
                 rt.textContent = (Math.round(avg * 10) / 10) + ' من 5 · ' + revs.length + (revs.length === 1 ? ' تقييم' : ' تقييمات');
                 rate.appendChild(rt);
             }
-            var rl = document.createElement('a');
-            rl.className = 'anj-rate-link';
-            rl.href = REVIEW_FORM_URL + '?provider=' + encodeURIComponent(p.id);
-            rl.target = '_blank';
-            rl.rel = 'noopener';
-            rl.textContent = revs.length ? 'قيّمه إنت كمان' : 'قيّمه';
-            rate.appendChild(rl);
 
             var actions = document.createElement('div');
             actions.className = 'anj-card-actions';
@@ -185,7 +181,7 @@
 
             card.appendChild(top);
             card.appendChild(phone);
-            card.appendChild(rate);
+            if (revs.length) card.appendChild(rate);
             card.appendChild(actions);
 
             if (p.products && p.products.length) {
