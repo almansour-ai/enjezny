@@ -106,8 +106,12 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
 
   <!-- التقييمات -->
   <section id="tab-revs" class="hidden">
-    <h2>تقييمات الناس</h2>
-    <div class="note">أي حد يدوس "قيّمه" على الموقع ويكتب رأيه، التقييم يوصل هنا الأول. مش هيظهر للناس غير بعد ما توافق عليه وتدوس نشر.</div>
+    <h2>شغل خلص ولينك التقييم</h2>
+    <div class="note">أول ما شغل يخلص، سجله هنا (أو من زرار "شغل خلص" على اسم الصنايعي في تبويب الدليل). هتاخد لينك تقييم تبعته للعميل على واتساب، وهو يقيّم من ١ لـ٥ ويكتب رأيه لو حب.</div>
+    <button class="btn main wide" id="addJobBtn">+ سجّل شغل خلص</button>
+    <div id="jobList" style="margin-top:12px"></div>
+    <h2 style="margin-top:22px">تقييمات الناس</h2>
+    <div class="note">التقييم بييجي من لينك التقييم بس، ومش بينشر غير لو فيه شغل متسجل والرقم مطابق والشغل ده مفيش له تقييم قبل كده. وبعد موافقتك لازم تدوس "نشر التعديلات".</div>
     <div id="revNoKey" class="note hidden">حط مفتاح Tally من تبويب "الطلبات" الأول، وبعدين ارجع هنا.</div>
     <div id="revListBox" class="hidden">
       <div class="row" style="align-items:center;flex-wrap:nowrap">
@@ -121,7 +125,7 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       <p class="meta" id="revPubInfo"></p>
       <div id="revPubCards"></div>
       <h2 style="margin-top:20px">لو حبيت تبص من Tally نفسه</h2>
-      <p><a class="btn wide" href="https://tally.so/forms/WJzlAk/submissions" target="_blank" rel="noopener">افتح ردود التقييمات على Tally</a></p>
+      <p><a class="btn wide" href="https://tally.so/forms/WJAj1v/submissions" target="_blank" rel="noopener">افتح ردود التقييمات على Tally</a></p>
     </div>
   </section>
 
@@ -197,11 +201,29 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
   </div>
 </div>
 
+<!-- سجل شغل خلص -->
+<div class="modal" id="jobModal">
+  <div class="sheet">
+    <h2>سجّل شغل خلص</h2>
+    <div id="jErr"></div>
+    <label for="jProv">مين اللي عمل الشغل؟</label>
+    <select id="jProv"></select>
+    <label for="jPhone">رقم موبايل العميل</label>
+    <input type="tel" id="jPhone" inputmode="numeric" placeholder="01xxxxxxxxx" dir="ltr">
+    <div class="note">الرقم ده هو اللي العميل هيقدر يقيّم بيه، فاكتبه صح. مش بيظهر في الموقع ولا في أي ملف عام.</div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn main" id="jSave" style="flex:1">حفظ</button>
+      <button class="btn" id="jCancel" style="flex:1">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
   var REPO = 'almansour-ai/enjezny', BRANCH = 'main', FILE = 'providers.js';
-  var REVIEWS_FILE = 'reviews.js', REVIEW_FORM = 'WJzlAk';
+  var REVIEWS_FILE = 'reviews.js', REVIEW_FORM = 'WJAj1v', REQUESTS_FILE = 'requests.js';
+  var SITE = 'https://almansour-ai.github.io/enjezny/';
   var HEADER = [
     '// قايمة الصنايعية والمحلات اللي بتظهر في دليل إنجزني.',
     '// الملف ده بتكتبه لوحة التحكم (admin.html). لو عدّلته بإيدك خلّي الشكل زي ما هو.',
@@ -210,7 +232,12 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
   var RHEADER = [
     '// تقييمات الناس على الصنايعية والمحلات والشركات في دليل إنجزني.',
     '// الملف ده بتكتبه لوحة التحكم (admin.html) بعد موافقة صاحب الموقع على كل تقييم. لو عدّلته بإيدك خلّي الشكل زي ما هو.',
-    '// p: رقم الصنايعي أو المحل (نفس id بتاعه في providers.js) · s: النجوم من 5 · c: الرأي · n: الاسم (اختياري) · d: تاريخ التقييم'
+    '// p: رقم الصنايعي أو المحل · s: النجوم من 5 · c: الرأي · n: الاسم (اختياري) · d: تاريخ التقييم · r: رقم الشغل اللي التقييم مربوط بيه · h: 1 لو مخفي'
+  ].join('\n');
+  var QHEADER = [
+    '// الشغل اللي خلص في إنجزني: كل سطر شغل خلص لعميل، ورقمه هو اللي في لينك التقييم.',
+    '// الملف ده بتكتبه لوحة التحكم (admin.html). لو عدّلته بإيدك خلّي الشكل زي ما هو.',
+    '// id: رقم الشغل · p: رقم الصنايعي أو المحل · d: تاريخ ما الشغل خلص · ph: بصمة رقم موبايل العميل (مش الرقم نفسه)'
   ].join('\n');
   var $ = function (id) { return document.getElementById(id); };
   var data = [];          // الشغل الحالي
@@ -220,6 +247,9 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
   var tokKey = 'anj_gh_token', draftKey = 'anj_admin_draft', stageKey = 'anj_works_stage';
   var revsData = [];       // التقييمات المعتمدة الحالية
   var revsPublished = '';  // آخر نص منشور للتقييمات (للمقارنة)
+  var jobsData = [];       // الشغل اللي خلص (المنشور واللي في المسودة)
+  var jobsPublished = '';  // آخر نص منشور لملف الشغل (للمقارنة)
+  var jobsPub = [];        // الشغل المنشور فعلًا (للتأكد إن اللينك شغال)
   var revsCache = [], showDoneRev = false;
   var revHandledStore = 'anj_revs_handled';
   var pendingWorks = [], removedWorks = [];
@@ -256,6 +286,17 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
   }
   function parseReviews(text) {
     var m = text.match(/const\s+REVIEWS\s*=\s*(\[[\s\S]*\])\s*;?\s*$/);
+    if (!m) return [];
+    var arr = (new Function('return ' + m[1]))();
+    return Array.isArray(arr) ? arr : [];
+  }
+  function serializeRequests(list) {
+    var body = list.map(function (j) { return '  ' + JSON.stringify(j) + ','; }).join('\n');
+    return QHEADER + '\nconst REQUESTS = [\n' + body + (body ? '\n' : '') + '];\n';
+  }
+  function parseRequests(text) {
+    if (!text) return [];
+    var m = text.match(/const\s+REQUESTS\s*=\s*(\[[\s\S]*\])\s*;?\s*$/);
     if (!m) return [];
     var arr = (new Function('return ' + m[1]))();
     return Array.isArray(arr) ? arr : [];
@@ -299,14 +340,14 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
     m.forEach(function (w) { if (u.indexOf(w) === -1) u.push(w); });
     return u;
   }
-  function dirty() { return stageCount() > 0 || serialize(data) !== published || serializeReviews(revsData) !== revsPublished; }
+  function dirty() { return stageCount() > 0 || serialize(data) !== published || serializeReviews(revsData) !== revsPublished || serializeRequests(jobsData) !== jobsPublished; }
   function updateBar() {
     var d = dirty();
     $('pubBtn').disabled = !d;
     $('pubBtn').style.opacity = d ? 1 : .5;
     $('status').textContent = d ? 'في تعديلات لسه منشورتش على الموقع' : 'كل حاجة منشورة. الموقع زي ما هو هنا.';
     $('draftInfo').textContent = d ? 'عندك تعديلات محفوظة على الموبايل ولسه منشورتش.' : 'مفيش تعديلات معلّقة.';
-    if (d) { try { localStorage.setItem(draftKey, JSON.stringify({ p: data, r: revsData })); } catch (e) {} } else localStorage.removeItem(draftKey);
+    if (d) { try { localStorage.setItem(draftKey, JSON.stringify({ p: data, r: revsData, q: jobsData })); } catch (e) {} } else localStorage.removeItem(draftKey);
   }
 
   function render() {
@@ -330,6 +371,8 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       var r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '8px';
       var eb = document.createElement('button'); eb.className = 'btn sm'; eb.textContent = 'تعديل';
       eb.onclick = function () { openForm(p.id); };
+      var jb = document.createElement('button'); jb.className = 'btn sm'; jb.textContent = 'شغل خلص';
+      jb.onclick = function () { openJob(p.id); };
       var db = document.createElement('button'); db.className = 'btn sm red'; db.textContent = 'مسح';
       db.onclick = function () {
         if (confirm('تمسح "' + p.name + '" من الدليل؟')) {
@@ -337,7 +380,7 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
           pruneStage(); render(); updateBar();
         }
       };
-      r.appendChild(eb); r.appendChild(db);
+      r.appendChild(eb); r.appendChild(jb); r.appendChild(db);
       c.appendChild(t); c.appendChild(m); c.appendChild(ph); c.appendChild(r);
       box.appendChild(c);
     });
@@ -458,26 +501,32 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
   }
 
   function load() {
-    var up = FILE + '?t=' + Date.now(), ur = REVIEWS_FILE + '?t=' + Date.now();
+    var up = FILE + '?t=' + Date.now(), ur = REVIEWS_FILE + '?t=' + Date.now(), uq = REQUESTS_FILE + '?t=' + Date.now();
     return Promise.all([
       fetch(up, { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('ماقدرتش أحمّل القايمة (' + r.status + ')');
         return r.text();
       }),
-      fetch(ur, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
+      fetch(ur, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }),
+      fetch(uq, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
     ]).then(function (both) {
       published = serialize(parse(both[0]));
       var liveRevs = both[1] ? parseReviews(both[1]) : [];
       revsPublished = serializeReviews(liveRevs);
+      var liveJobs = both[2] ? parseRequests(both[2]) : [];
+      jobsPublished = serializeRequests(liveJobs);
+      jobsPub = liveJobs.slice();
       var draft = null;
       try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (e) {}
       var dp = draft ? (Array.isArray(draft) ? draft : draft.p) : null;
       var dr = draft && !Array.isArray(draft) ? draft.r : null;
-      var hasDraft = (dp && serialize(dp) !== published) || (dr && serializeReviews(dr) !== revsPublished);
+      var dq = draft && !Array.isArray(draft) ? draft.q : null;
+      var hasDraft = (dp && serialize(dp) !== published) || (dr && serializeReviews(dr) !== revsPublished) || (dq && serializeRequests(dq) !== jobsPublished);
       data = (dp && serialize(dp) !== published) ? dp : parse(both[0]);
       revsData = (dr && serializeReviews(dr) !== revsPublished) ? dr : liveRevs;
+      jobsData = (dq && serializeRequests(dq) !== jobsPublished) ? dq : liveJobs;
       if (hasDraft) say('رجّعتلك تعديلاتك اللي لسه منشورتش.', 'warn');
-      pruneStage(); render(); updateBar();
+      pruneStage(); render(); renderJobs(); updateBar();
     }).catch(function (e) { say('مشكلة في التحميل: ' + e.message + '. جرّب تحدّث الصفحة.', 'err'); $('status').textContent = 'مش قادر أحمّل'; });
   }
 
@@ -506,7 +555,7 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       tab('set'); return;
     }
     $('pubBtn').disabled = true; $('status').textContent = 'جاري النشر...';
-    var ptext = serialize(data), rtext = serializeReviews(revsData);
+    var ptext = serialize(data), rtext = serializeReviews(revsData), qtext = serializeRequests(jobsData);
     var stage = loadStage(), oldWorks = [];
     api('/contents/' + FILE + '?ref=' + BRANCH).then(function (r) {
       if (r.status === 401 || r.status === 403) throw new Error('KEY');
@@ -524,13 +573,16 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       return putFile(REVIEWS_FILE, rtext, rtext !== revsPublished, 'تحديث تقييمات الدليل من لوحة التحكم');
     }).then(function () {
       revsPublished = rtext;
+      return putFile(REQUESTS_FILE, qtext, qtext !== jobsPublished, 'تحديث قايمة الشغل اللي خلص من لوحة التحكم');
+    }).then(function () {
+      jobsPublished = qtext; jobsPub = jobsData.slice();
       clearStage();
       var newWorks = worksPathsIn(ptext);
       var gone = oldWorks.filter(function (w) { return newWorks.indexOf(w) === -1; });
       var failed = 0, seq = Promise.resolve();
       gone.forEach(function (w) { seq = seq.then(function () { return deleteRepoFile(w).catch(function () { failed++; }); }); });
       return seq.then(function () {
-        updateBar();
+        updateBar(); renderJobs(); renderPubRevs();
         if (failed) say('اتنشر، بس ' + failed + ' من الصور القديمة ماتمسحتش من المخزن. ابعت لمساعدك وهو يمسحها.', 'warn');
         else if (gone.length) say('اتنشر واتمسحت ' + gone.length + ' صورة قديمة من المخزن. هيظهر التحديث بعد دقيقة تقريبًا.');
         else say('اتنشر. هيظهر في الموقع والتطبيق بعد دقيقة تقريبًا.');
@@ -758,35 +810,183 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
   }
   /* ===== نهاية جزء الطلبات ===== */
 
-  /* ===== التقييمات (فورم Tally بتاع الآراء) ===== */
+  /* ===== الشغل اللي خلص + التقييمات ===== */
+  function provById(id) { return data.filter(function (x) { return x.id === id; })[0]; }
+  function starLine(n) { var s = ''; for (var i = 1; i <= 5; i++) s += i <= Math.round(n) ? '\u2605' : '\u2606'; return s; }
+  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function fmtDay(d) {
+    try { return new Date((d || '') + 'T00:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (e) { return d || ''; }
+  }
+  function hashPhone(local) {
+    var txt = 'anjezny:' + local;
+    if (!(window.crypto && window.crypto.subtle)) return Promise.resolve('n' + local.slice(-6));
+    return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function (buf) {
+      var b = new Uint8Array(buf), s = '';
+      for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
+      return s.slice(0, 24);
+    });
+  }
+  function newJobId() {
+    var a = new Uint8Array(8), s = '', i;
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+    else for (i = 0; i < 8; i++) a[i] = Math.floor(Math.random() * 256);
+    for (i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    return 'r' + s;
+  }
+  function jobLink(id) { return SITE + 'rate.html?r=' + id; }
+  function jobById(id) { return jobsData.filter(function (j) { return j.id === id; })[0]; }
+  function jobRating(id) { return revsData.filter(function (r) { return r.r === id; })[0]; }
+  function jobPublished(id) { return jobsPub.filter(function (j) { return j.id === id; }).length > 0; }
+  function jobMsg(j) {
+    var p = provById(j.p), nm = p ? p.name : 'الصنايعي';
+    return 'أهلاً، شكرًا إنك استخدمت إنجزني. لو الشغل مع ' + nm + ' عجبك، قيّمه من اللينك ده: ' + jobLink(j.id);
+  }
+
+  function renderJobs() {
+    var box = $('jobList');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!jobsData.length) {
+      var e = document.createElement('div'); e.className = 'note';
+      e.textContent = 'لسه مفيش شغل متسجل. أول ما شغل يخلص، سجله هنا وابعت لينك التقييم للعميل.';
+      box.appendChild(e);
+      return;
+    }
+    jobsData.slice().sort(function (a, b) { return (a.d || '') < (b.d || '') ? 1 : -1; }).forEach(function (j) {
+      var p = provById(j.p), rated = jobRating(j.id);
+      var c = document.createElement('div'); c.className = 'card';
+      var t = document.createElement('div');
+      var b = document.createElement('b'); b.textContent = p ? p.name : '(اتمسح من الدليل)';
+      t.appendChild(b);
+      var tg = document.createElement('span'); tg.className = 'tag';
+      tg.textContent = rated ? (rated.h ? 'تقييمه مخفي' : 'اتقيّم ' + starLine(rated.s || 0)) : 'مستني تقييم';
+      t.appendChild(tg);
+      c.appendChild(t);
+      var m = document.createElement('div'); m.className = 'meta';
+      m.textContent = (p ? p.trade + ' · ' : '') + 'الشغل خلص: ' + fmtDay(j.d);
+      c.appendChild(m);
+      var lk = document.createElement('div'); lk.className = 'meta';
+      lk.style.cssText = 'direction:ltr;text-align:right;word-break:break-all;font-size:12.5px';
+      lk.textContent = jobLink(j.id);
+      c.appendChild(lk);
+      var r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '8px';
+      var wa = document.createElement('a'); wa.className = 'btn sm main'; wa.textContent = 'ابعت على واتساب';
+      wa.href = 'https://wa.me/?text=' + encodeURIComponent(jobMsg(j));
+      wa.target = '_blank'; wa.rel = 'noopener';
+      r.appendChild(wa);
+      var cp = document.createElement('button'); cp.className = 'btn sm'; cp.textContent = 'انسخ اللينك';
+      cp.onclick = function () {
+        var link = jobLink(j.id);
+        (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject())
+          .then(function () { say('اتنسخ اللينك. ابعته للعميل.'); }, function () { prompt('انسخ اللينك:', link); });
+      };
+      r.appendChild(cp);
+      if (!rated) {
+        var del = document.createElement('button'); del.className = 'btn sm red'; del.textContent = 'مسح';
+        del.onclick = function () {
+          if (confirm('تمسح الشغل ده؟ لينك التقييم بتاعه هيقف.')) {
+            jobsData = jobsData.filter(function (x) { return x.id !== j.id; });
+            renderJobs(); updateBar();
+          }
+        };
+        r.appendChild(del);
+      }
+      c.appendChild(r);
+      if (!jobPublished(j.id)) {
+        var w = document.createElement('div'); w.className = 'warn';
+        w.textContent = 'اللينك ده هيشتغل بعد ما تدوس "نشر التعديلات".';
+        c.appendChild(w);
+      }
+      box.appendChild(c);
+    });
+  }
+
+  function openJob(pid) {
+    if (!data.length) { say('الدليل فاضي. ضيف صنايعي أو محل الأول.', 'warn'); return; }
+    var sel = $('jProv'); sel.innerHTML = '';
+    data.slice().sort(function (a, b) { return (a.name || '') < (b.name || '') ? -1 : 1; }).forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id; o.textContent = p.name + (p.trade ? ' (' + p.trade + ')' : '');
+      sel.appendChild(o);
+    });
+    if (pid) sel.value = pid;
+    $('jErr').innerHTML = ''; $('jPhone').value = '';
+    $('jobModal').classList.add('on');
+  }
+
+  function saveJob() {
+    var pid = $('jProv').value;
+    var intl = toIntl($('jPhone').value);
+    $('jErr').innerHTML = '';
+    var bad = function (msg) {
+      var e = document.createElement('div'); e.className = 'err'; e.textContent = msg;
+      $('jErr').appendChild(e);
+    };
+    if (!pid || !provById(pid)) { bad('اختار الصنايعي أو المحل الأول.'); return; }
+    if (!intl) { bad('رقم الموبايل مش مظبوط. اكتبه 11 رقم يبدأ بـ 01.'); return; }
+    var local = toLocal(intl);
+    $('jSave').disabled = true;
+    hashPhone(local).then(function (h) {
+      $('jSave').disabled = false;
+      var dup = jobsData.filter(function (j) { return j.p === pid && j.ph === h && !jobRating(j.id); })[0];
+      if (dup) { bad('الشغل ده متسجل قبل كده ولسه مستني تقييم. ابعتله اللينك اللي تحت بدل ما تسجله تاني.'); return; }
+      jobsData.push({ id: newJobId(), p: pid, d: todayISO(), ph: h });
+      $('jobModal').classList.remove('on');
+      renderJobs(); updateBar(); tab('revs');
+      say('اتسجل. ابعت اللينك للعميل، واللينك هيشتغل بعد ما تدوس "نشر التعديلات".');
+    }).catch(function () {
+      $('jSave').disabled = false;
+      bad('حصلت مشكلة. جرّب تاني.');
+    });
+  }
+
+  /* ===== التقييمات (فورم Tally بتاع التقييم بعد الشغل) ===== */
   function rqmap(questions) {
     var m = {};
     questions.forEach(function (q) {
       if (q.type === 'RATING') m.rating = q.id;
       else if (q.type === 'TEXTAREA') m.comment = q.id;
       else if (q.type === 'INPUT_TEXT') m.name = q.id;
-      else if (q.type === 'HIDDEN_FIELDS') m.provider = q.id;
+      else if (q.type === 'INPUT_PHONE_NUMBER') m.phone = q.id;
+      else if (q.type === 'HIDDEN_FIELDS') m.hidden = q.id;
     });
     return m;
   }
   function parseRevSub(sub, qm) {
-    var raw = ans(sub, qm.provider), pid = '';
-    if (raw && typeof raw === 'object') pid = raw.provider || '';
-    else pid = (raw || '').toString().trim();
+    var hid = ans(sub, qm.hidden), pid = '', rid = '';
+    if (hid && typeof hid === 'object') { pid = hid.provider || ''; rid = hid.request || ''; }
     return {
       id: sub.id,
       when: sub.submittedAt,
       provider: pid,
+      request: rid,
       stars: parseInt(ans(sub, qm.rating), 10) || 0,
       comment: (ans(sub, qm.comment) || '').toString().trim(),
-      name: (ans(sub, qm.name) || '').toString().trim()
+      name: (ans(sub, qm.name) || '').toString().trim(),
+      phoneRaw: (ans(sub, qm.phone) || '').toString().trim()
     };
   }
   function revHandled() { try { return JSON.parse(localStorage.getItem(revHandledStore) || '{}'); } catch (e) { return {}; } }
   function setRevHandled(id, v) { var h = revHandled(); h[id] = v; localStorage.setItem(revHandledStore, JSON.stringify(h)); }
   function unRevHandled(id) { var h = revHandled(); delete h[id]; localStorage.setItem(revHandledStore, JSON.stringify(h)); }
-  function provById(id) { return data.filter(function (x) { return x.id === id; })[0]; }
-  function starLine(n) { var s = ''; for (var i = 1; i <= 5; i++) s += i <= Math.round(n) ? '\u2605' : '\u2606'; return s; }
+
+  // التقييم مينفعش ينشر غير لو: فيه شغل متسجل، الشغل لنفس الصنايعي، الرقم مطابق لرقم الشغل، والشغل مفيش له تقييم
+  function revCheck(s) {
+    if (!s.request) return Promise.resolve({ ok: false, reason: 'التقييم ده مش مربوط بشغل متسجل (مفيش رقم شغل).' });
+    var job = jobById(s.request);
+    if (!job) return Promise.resolve({ ok: false, reason: 'مفيش شغل مسجل بالرقم ده. لو الشغل حصل سجله من تبويب "الشغل" الأول.' });
+    if (job.p !== s.provider) return Promise.resolve({ ok: false, reason: 'الشغل ده متسجل لصنايعي تاني.' });
+    if (jobRating(job.id)) return Promise.resolve({ ok: false, reason: 'الشغل ده اتقيّم خلاص. مينفعش تقييمين لنفس الشغل.' });
+    var intl = toIntl(s.phoneRaw);
+    if (!intl) return Promise.resolve({ ok: false, reason: 'رقم الموبايل اللي كتبه العميل مش مظبوط.' });
+    return hashPhone(toLocal(intl)).then(function (h) {
+      if (h !== job.ph) return { ok: false, reason: 'الرقم اللي كتبه العميل مش هو رقم الشغل ده.' };
+      var dup = revsData.filter(function (r) { return r.ph && r.ph === h && r.p === job.p; })[0];
+      if (dup) return { ok: false, reason: 'العميل ده قيّم الصنايعي ده قبل كده.' };
+      return { ok: true, rev: { p: job.p, s: s.stars, d: (s.when || '').slice(0, 10), r: job.id, ph: h } };
+    });
+  }
 
   function revCard(s, isDone) {
     var c = document.createElement('div'); c.className = 'card';
@@ -797,20 +997,30 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
     t.appendChild(b);
     c.appendChild(t);
     var on = document.createElement('div'); on.className = 'meta';
-    on.textContent = 'عن: ' + (prov ? prov.name + ' (' + prov.trade + ')' : 'صاحب التقييم ده مش موجود في الدليل');
+    on.textContent = 'عن: ' + (prov ? prov.name + ' (' + prov.trade + ')' : 'حاجة مش موجودة في الدليل');
     c.appendChild(on);
+    var job = s.request ? jobById(s.request) : null;
+    var jm = document.createElement('div'); jm.className = 'meta';
+    jm.textContent = job ? ('شغل خلص يوم ' + fmtDay(job.d)) : 'مفيش شغل مربوط بالتقييم ده';
+    c.appendChild(jm);
     if (s.comment) { var cm = document.createElement('div'); cm.textContent = '"' + s.comment + '"'; c.appendChild(cm); }
     var who = document.createElement('div'); who.className = 'meta';
     who.textContent = (s.name ? 'من: ' + s.name + ' \u00b7 ' : '') + fmtWhen(s.when);
     c.appendChild(who);
+    if (!isDone && s.chk && !s.chk.ok) {
+      var w = document.createElement('div'); w.className = 'err';
+      w.textContent = s.chk.reason;
+      c.appendChild(w);
+    }
     var r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '8px';
     if (isDone) {
       var rb = document.createElement('button'); rb.className = 'btn sm'; rb.textContent = 'رجّعه للجديدة';
       rb.onclick = function () { unRevHandled(s.id); renderRevs(); };
       r.appendChild(rb);
     } else {
+      var ok = !!(s.chk && s.chk.ok);
       var ab = document.createElement('button'); ab.className = 'btn sm main'; ab.textContent = 'موافقة ينشر';
-      if (!prov) { ab.disabled = true; ab.style.opacity = .5; }
+      if (!ok) { ab.disabled = true; ab.style.opacity = .5; }
       ab.onclick = function () { approveRev(s.id); };
       var db = document.createElement('button'); db.className = 'btn sm red'; db.textContent = 'تجاهل';
       db.onclick = function () {
@@ -832,7 +1042,7 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
     var box = $('revCards'); box.innerHTML = '';
     if (!pend.length) {
       var e = document.createElement('div'); e.className = 'note';
-      e.textContent = 'أي حد يقيّم من لينك "قيّمه" على الموقع، التقييم يظهر هنا من غير ما تفتح Tally. دوس "تحديث" كل ما تفتح الصفحة.';
+      e.textContent = 'أول ما عميل يقيّم من اللينك اللي بعتّه له، التقييم هيظهر هنا. دوس "تحديث" كل ما تفتح الصفحة.';
       box.appendChild(e);
     }
     pend.forEach(function (s) { box.appendChild(revCard(s, false)); });
@@ -842,15 +1052,17 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
     sh.classList.toggle('hidden', !done.length);
     sh.textContent = showDoneRev ? 'خبّي اللي خلصته' : 'أظهر اللي خلصته';
     renderPubRevs();
+    renderJobs();
   }
 
   function renderPubRevs() {
     $('revPubInfo').textContent = revsData.length
-      ? ('عندك ' + revsData.length + ' تقييم متسجل. لو مسحت واحد لازم تنشر عشان يختفي من الموقع.')
-      : 'لسه مفيش تقييمات متسجلة.';
+      ? ('عندك ' + revsData.length + ' تقييم متسجل على الموقع. المخفي مش بيظهر للناس ومش داخل في المتوسط.')
+      : 'لسه مفيش تقييمات منشورة.';
     var box = $('revPubCards'); box.innerHTML = '';
     revsData.forEach(function (rev, i) {
       var c = document.createElement('div'); c.className = 'card';
+      if (rev.h) c.style.opacity = '.6';
       var prov = provById(rev.p);
       var t = document.createElement('div');
       var b = document.createElement('b'); b.textContent = starLine(rev.s || 0);
@@ -858,12 +1070,21 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       var m = document.createElement('span'); m.className = 'meta';
       m.textContent = ' عن: ' + (prov ? prov.name : '(اتمسح من الدليل)');
       t.appendChild(m);
+      if (rev.h) { var tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = 'مخفي'; t.appendChild(tg); }
       c.appendChild(t);
       if (rev.c) { var cm = document.createElement('div'); cm.className = 'meta'; cm.textContent = '"' + rev.c + '"' + (rev.n ? ' - ' + rev.n : ''); c.appendChild(cm); }
       var r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '8px';
+      var hb = document.createElement('button'); hb.className = 'btn sm';
+      hb.textContent = rev.h ? 'رجّعه للناس' : 'اخفيه من الموقع';
+      hb.onclick = function () {
+        if (rev.h) delete rev.h; else rev.h = 1;
+        renderPubRevs(); updateBar();
+        say(rev.h ? 'اتخبى. دوس "نشر التعديلات" عشان يختفي من الموقع.' : 'هيرجع يظهر للناس بعد النشر.');
+      };
+      r.appendChild(hb);
       var db = document.createElement('button'); db.className = 'btn sm red'; db.textContent = 'مسح';
       db.onclick = function () {
-        if (confirm('تمسح التقييم ده من الموقع؟ هيختفي بعد ما تنشر.')) { revsData.splice(i, 1); renderRevs(); updateBar(); }
+        if (confirm('تمسح التقييم ده خالص؟ هيختفي بعد ما تنشر.')) { revsData.splice(i, 1); renderRevs(); updateBar(); }
       };
       r.appendChild(db);
       c.appendChild(r);
@@ -873,14 +1094,18 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
 
   function approveRev(sid) {
     var s = revsCache.filter(function (x) { return x.id === sid; })[0];
-    if (!s || !provById(s.provider)) return;
-    var rev = { p: s.provider, s: s.stars, d: (s.when || '').slice(0, 10) };
+    if (!s || !s.chk || !s.chk.ok) {
+      say((s && s.chk && s.chk.reason) || 'التقييم ده مش صالح للنشر.', 'err');
+      return;
+    }
+    var rev = s.chk.rev;
     if (s.comment) rev.c = s.comment;
     if (s.name) rev.n = s.name;
     revsData.push(rev);
     setRevHandled(sid, 'approved');
     renderRevs(); updateBar();
-    say('اتسجل التقييم. فاضل تدوس "نشر التعديلات" عشان يظهر للناس.');
+    var p = provById(rev.p);
+    say('اتسجل التقييم على ' + (p ? p.name : 'الصنايعي') + '. فاضل تدوس "نشر التعديلات" عشان يظهر للناس.');
   }
 
   function loadRevs() {
@@ -902,8 +1127,13 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       return r.json();
     }).then(function (j) {
       var qm = rqmap(j.questions || []);
-      revsCache = (j.submissions || []).map(function (sub) { return parseRevSub(sub, qm); })
+      var list = (j.submissions || []).map(function (sub) { return parseRevSub(sub, qm); })
         .sort(function (a, b) { return a.when < b.when ? 1 : -1; });
+      return Promise.all(list.map(function (s) {
+        return revCheck(s).then(function (chk) { s.chk = chk; return s; });
+      }));
+    }).then(function (list) {
+      revsCache = list;
       renderRevs();
     }).catch(function (e) {
       $('revCount').textContent = '';
@@ -912,7 +1142,11 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
       renderPubRevs();
     });
   }
-  /* ===== نهاية جزء التقييمات ===== */
+  /* ===== نهاية جزء الشغل والتقييمات ===== */
+
+  $('addJobBtn').onclick = function () { openJob(''); };
+  $('jCancel').onclick = function () { $('jobModal').classList.remove('on'); };
+  $('jSave').onclick = saveJob;
 
   /* ===== صور الأعمال السابقة ===== */
   function compressImage(file) {
@@ -1030,6 +1264,9 @@ input[type=file]{width:100%;font:inherit;font-size:15px;margin:4px 0}
     var t = serialize(data);
     if (serializeReviews(revsData) !== revsPublished) {
       t += '\n/* ===== تحت ده ملف reviews.js لوحده، يتحط في ملف منفصل بنفس الاسم ===== */\n' + serializeReviews(revsData);
+    }
+    if (serializeRequests(jobsData) !== jobsPublished) {
+      t += '\n/* ===== تحت ده ملف requests.js لوحده، يتحط في ملف منفصل بنفس الاسم ===== */\n' + serializeRequests(jobsData);
     }
     return t;
   }
