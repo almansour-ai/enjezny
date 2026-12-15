@@ -31,6 +31,13 @@
     <p class="anj-msg" id="msg" hidden></p>
     <div id="list"></div>
 </section>
+
+<section class="anj-group">
+    <p class="anj-label">المواعيد</p>
+    <h2 class="anj-heading">مواعيد العملاء</h2>
+    <p class="anj-p">كل ميعاد عميل طلبه من شركة. الشركة شايفاه في لوحتها، وإنت شايفه هنا كنسخة تتابع منها.</p>
+    <div id="bks"></div>
+</section>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -68,16 +75,62 @@
         }).then(function () {
             return db.collection('enjezny_providers').doc(pid).set({
                 name: d.name || '', kind: d.kind || 'صنايعي', trade: d.trade || '',
-                area: d.area || '', published: true
+                area: d.area || '', published: true, uid: d.uid || ''
             });
         }).then(function () {
             return db.collection('enjezny_pending').doc(docId).update({ status: 'منشور' });
         });
     }
 
+    function loadBookings() {
+        var box = document.getElementById('bks');
+        box.innerHTML = '';
+        window.ANJ.db.collection('enjezny_bookings').get().then(function (s) {
+            if (s.empty) {
+                var p = el('p', 'anj-p', 'مفيش مواعيد لسه.');
+                box.appendChild(p);
+                return;
+            }
+            var rows = [];
+            s.forEach(function (d) { rows.push(d); });
+            rows.sort(function (a, b) {
+                var ta = a.data().createdAt, tb = b.data().createdAt;
+                return (tb && tb.seconds ? tb.seconds : 0) - (ta && ta.seconds ? ta.seconds : 0);
+            });
+            rows.forEach(function (doc) {
+                var d = doc.data();
+                var c = el('div', 'anj-card');
+                var t = el('div', 'anj-row');
+                t.appendChild(el('b', '', d.companyName || 'شركة'));
+                t.appendChild(el('span', '', d.kind || 'مقايسة'));
+                c.appendChild(t);
+                var r1 = el('div', 'anj-row');
+                r1.appendChild(el('span', '', 'العميل'));
+                r1.appendChild(el('span', '', d.customerName || '—'));
+                c.appendChild(r1);
+                var r2 = el('div', 'anj-row');
+                r2.appendChild(el('span', '', 'الموبايل'));
+                var ph = el('span', 'anj-phone', d.customerMobile || '—');
+                ph.dir = 'ltr';
+                r2.appendChild(ph);
+                c.appendChild(r2);
+                var r3 = el('div', 'anj-row');
+                r3.appendChild(el('span', '', 'الميعاد'));
+                r3.appendChild(el('b', '', (d.day || '') + ' — ' + (d.slot || '')));
+                c.appendChild(r3);
+                var r4 = el('div', 'anj-row');
+                r4.appendChild(el('span', '', 'الحالة'));
+                r4.appendChild(el('b', '', d.status || 'جديد'));
+                c.appendChild(r4);
+                box.appendChild(c);
+            });
+        }).catch(function () { /* مش إدارة */ });
+    }
+
     window.ANJ.auth.onAuthStateChanged(function (u) {
         list.innerHTML = '';
         if (!u) return;
+        loadBookings();
         document.getElementById('gin').hidden = true;
         document.getElementById('lead').textContent = 'داخل بصفة: ' + u.email;
         window.ANJ.db.collection('enjezny_pending').get().then(function (s) {
