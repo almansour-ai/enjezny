@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الشركة · إنجزني</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=22">
+<style>
+[hidden]{display:none!important}
+.anj-card{border:1px solid #e6e3dd;border-radius:14px;padding:14px;margin:12px 0;background:#fff}
+.anj-row{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0}
+.anj-row b{font-weight:700}
+.anj-msg{margin:14px 0;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.7}
+.anj-msg.err{background:#fdecea;color:#8a1c12}
+.anj-msg.ok{background:#e8f5f2;color:#0f5f59}
+.anj-phone{font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.anj-acts{display:flex;gap:8px;margin-top:10px}
+.anj-acts a,.anj-acts button{flex:1;text-align:center;padding:11px 8px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;border:1px solid #0f766e;background:#fff;color:#0f766e;cursor:pointer}
+.anj-acts .solid{background:#0f766e;color:#fff}
+</style>
+</head>
+<body>
+<div class="anj-shell">
+<header>
+    <h1 class="anj-header-title"><a href="index.html"><img class="anj-header-logo" src="logo-header.png" alt="إنجزني" width="320"></a></h1>
+</header>
+<nav class="anj-nav" aria-label="صفحات التطبيق">
+    <a href="index.html">الرئيسية</a>
+    <a href="account.html">حسابي</a>
+</nav>
+
+<section class="anj-group">
+    <p class="anj-label">الشركة</p>
+    <h2 class="anj-heading" id="hello">لوحة الشركة</h2>
+    <p class="anj-p" id="lead">المواعيد اللي العملاء بيطلبوها منك بتظهر هنا على طول.</p>
+    <p class="anj-msg" id="msg" hidden></p>
+    <div id="list"></div>
+    <p class="anj-p" id="need">لازم تدخل بحساب الشركة. <a href="login.html" style="color:#0f766e;font-weight:700">دخول</a></p>
+</section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fb.js"></script>
+<script>
+(function () {
+    var list = document.getElementById('list');
+    var msg = document.getElementById('msg');
+    function show(t, ok) {
+        msg.hidden = false;
+        msg.className = 'anj-msg ' + (ok ? 'ok' : 'err');
+        msg.textContent = t;
+    }
+    function el(tag, cls, txt) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (txt != null) e.textContent = txt;
+        return e;
+    }
+
+    function card(doc) {
+        var d = doc.data();
+        var c = el('div', 'anj-card');
+        var t = el('div', 'anj-row');
+        t.appendChild(el('b', '', d.customerName || 'عميل'));
+        t.appendChild(el('span', '', d.kind || 'مقايسة'));
+        c.appendChild(t);
+        var r1 = el('div', 'anj-row');
+        r1.appendChild(el('span', '', 'الميعاد'));
+        r1.appendChild(el('b', '', (d.day || '') + ' — ' + (d.slot || '')));
+        c.appendChild(r1);
+        if (d.area) {
+            var r2 = el('div', 'anj-row');
+            r2.appendChild(el('span', '', 'المكان'));
+            r2.appendChild(el('span', '', d.area));
+            c.appendChild(r2);
+        }
+        var r3 = el('div', 'anj-row');
+        r3.appendChild(el('span', '', 'الموبايل'));
+        var ph = el('span', 'anj-phone', d.customerMobile || '—');
+        ph.dir = 'ltr';
+        r3.appendChild(ph);
+        c.appendChild(r3);
+        if (d.note) {
+            var r4 = el('div', 'anj-row');
+            r4.appendChild(el('span', '', 'كلام العميل'));
+            r4.appendChild(el('span', '', d.note));
+            c.appendChild(r4);
+        }
+        var r5 = el('div', 'anj-row');
+        r5.appendChild(el('span', '', 'الحالة'));
+        r5.appendChild(el('b', '', d.status || 'جديد'));
+        c.appendChild(r5);
+
+        var acts = el('div', 'anj-acts');
+        var tel = el('a', '', 'اتصل');
+        tel.href = 'tel:+20' + String(d.customerMobile || '').replace(/^0/, '');
+        acts.appendChild(tel);
+        var wa = el('a', '', 'واتساب');
+        wa.href = 'https://wa.me/20' + String(d.customerMobile || '').replace(/^0/, '');
+        wa.target = '_blank';
+        wa.rel = 'noopener';
+        acts.appendChild(wa);
+        c.appendChild(acts);
+
+        if ((d.status || 'جديد') === 'جديد') {
+            var b = el('button', 'solid', 'تم التأكيد');
+            b.style.width = '100%';
+            b.style.marginTop = '8px';
+            b.addEventListener('click', function () {
+                b.disabled = true;
+                b.textContent = 'بنأكد...';
+                doc.ref.update({ status: 'اتأكد', confirmedAt: firebase.firestore.FieldValue.serverTimestamp() })
+                    .then(function () {
+                        b.textContent = 'اتأكد ✓';
+                        show('تم تأكيد الميعاد مع ' + (d.customerName || 'العميل') + '.', true);
+                    })
+                    .catch(function (err) {
+                        b.disabled = false;
+                        b.textContent = 'تم التأكيد';
+                        show(window.ANJ.err(err));
+                    });
+            });
+            c.appendChild(b);
+        }
+        return c;
+    }
+
+    window.ANJ.auth.onAuthStateChanged(function (u) {
+        list.innerHTML = '';
+        if (!u) { document.getElementById('need').hidden = false; return; }
+        document.getElementById('need').hidden = true;
+        window.ANJ.db.collection('enjezny_providers').where('uid', '==', u.uid).limit(1).get().then(function (s) {
+            if (s.empty) {
+                show('حسابك مش مربوط ببطاقة منشورة في الدليل. لو إنت شركة مسجلة، بطاقتك لسه مستنية موافقة إنجزني.', false);
+                return;
+            }
+            var p = s.docs[0].data();
+            document.getElementById('hello').textContent = 'أهلاً ' + (p.name || '');
+            return window.ANJ.db.collection('enjezny_bookings').where('companyUid', '==', u.uid).get().then(function (bs) {
+                if (bs.empty) { show('مفيش مواعيد جديدة دلوقتي.', true); return; }
+                var rows = [];
+                bs.forEach(function (d) { rows.push(d); });
+                rows.sort(function (a, b) {
+                    var ta = a.data().createdAt, tb = b.data().createdAt;
+                    return (tb && tb.seconds ? tb.seconds : 0) - (ta && ta.seconds ? ta.seconds : 0);
+                });
+                rows.forEach(function (d) { list.appendChild(card(d)); });
+            });
+        }).catch(function () {
+            show('مش قادرين نقرا مواعيدك دلوقتي. جرّب تحدّث الصفحة.', false);
+        });
+    });
+})();
+</script>
+</body>
+</html>
