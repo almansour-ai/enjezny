@@ -25,6 +25,83 @@
 
     var state = { query: '', trade: 'الكل', cat: 'all' };
 
+    // أرقام الصنايعية والمحلات بتيجي من Firestore للمسجلين بس. الزائر بيشوف البطاقة من غير رقم.
+    var CONTACTS = {};
+    var SIGNED_IN = false;
+
+    function digitsFor(p) {
+        var c = CONTACTS[p.id];
+        if (!c || !c.phone) return null;
+        return String(c.phone);
+    }
+
+    function contactBlock(p, card) {
+        var wrap = card;
+
+        if (!SIGNED_IN) {
+            var hint = document.createElement('div');
+            hint.className = 'anj-card-phone';
+            hint.style.letterSpacing = 'normal';
+            hint.textContent = 'الرقم بيتظهر بعد الدخول';
+            wrap.appendChild(hint);
+            var gate = document.createElement('div');
+            gate.className = 'anj-card-actions';
+            var lg = document.createElement('a');
+            lg.className = 'anj-btn anj-btn-primary';
+            lg.href = 'login.html';
+            lg.textContent = 'ادخل تشوف الرقم';
+            gate.appendChild(lg);
+            wrap.appendChild(gate);
+            return wrap;
+        }
+
+        var ph = digitsFor(p);
+        if (!ph) {
+            var none = document.createElement('div');
+            none.className = 'anj-card-phone';
+            none.style.letterSpacing = 'normal';
+            none.textContent = 'الرقم مش متاح دلوقتي';
+            wrap.appendChild(none);
+            return wrap;
+        }
+
+        var display = document.createElement('div');
+        display.className = 'anj-card-phone';
+        display.dir = 'ltr';
+        display.textContent = ph.indexOf('20') === 0 ? '0' + ph.slice(2) : ph;
+        wrap.appendChild(display);
+
+        var actions = document.createElement('div');
+        actions.className = 'anj-card-actions';
+
+        var call = document.createElement('a');
+        call.className = 'anj-btn';
+        call.href = 'tel:+' + ph;
+        call.textContent = 'اتصل';
+        actions.appendChild(call);
+
+        var wa = document.createElement('a');
+        wa.className = 'anj-btn anj-btn-wa';
+        wa.href = 'https://wa.me/' + ph;
+        wa.target = '_blank';
+        wa.rel = 'noopener';
+        wa.textContent = 'واتساب';
+        actions.appendChild(wa);
+
+        if (p.quote) {
+            var qb = document.createElement('a');
+            qb.className = 'anj-btn anj-btn-quote';
+            qb.href = 'https://wa.me/' + ph + '?text=' + encodeURIComponent('السلام عليكم، شفتكم على دليل أنجزني وحابب أطلب مقايسة من فضلكم');
+            qb.target = '_blank';
+            qb.rel = 'noopener';
+            qb.textContent = 'اطلب مقايسة';
+            actions.appendChild(qb);
+        }
+
+        wrap.appendChild(actions);
+        return wrap;
+    }
+
     function catById(id) { return CATS.filter(function (c) { return c.id === id; })[0]; }
 
     // التقييم بيظهر بس لو مربوط بشغل متسجل إنه خلص، ومش مخفي من لوحة التحكم
@@ -131,11 +208,6 @@
             top.appendChild(name);
             top.appendChild(meta);
 
-            var phone = document.createElement('div');
-            phone.className = 'anj-card-phone';
-            phone.dir = 'ltr';
-            phone.textContent = p.phoneDisplay;
-
             var revs = reviewsFor(p.id);
             var rate = document.createElement('div');
             rate.className = 'anj-rate';
@@ -150,39 +222,9 @@
                 rate.appendChild(rt);
             }
 
-            var actions = document.createElement('div');
-            actions.className = 'anj-card-actions';
-
-            var call = document.createElement('a');
-            call.className = 'anj-btn';
-            call.href = 'tel:+' + p.phone;
-            call.textContent = 'اتصل';
-            actions.appendChild(call);
-
-            if (p.whatsapp) {
-                var wa = document.createElement('a');
-                wa.className = 'anj-btn anj-btn-wa';
-                wa.href = 'https://wa.me/' + p.whatsapp;
-                wa.target = '_blank';
-                wa.rel = 'noopener';
-                wa.textContent = 'واتساب';
-                actions.appendChild(wa);
-
-                if (p.quote) {
-                    var qb = document.createElement('a');
-                    qb.className = 'anj-btn anj-btn-quote';
-                    qb.href = 'https://wa.me/' + p.whatsapp + '?text=' + encodeURIComponent('السلام عليكم، شفتكم على دليل أنجزني وحابب أطلب مقايسة من فضلكم');
-                    qb.target = '_blank';
-                    qb.rel = 'noopener';
-                    qb.textContent = 'اطلب مقايسة';
-                    actions.appendChild(qb);
-                }
-            }
-
             card.appendChild(top);
-            card.appendChild(phone);
+            contactBlock(p, card);
             if (revs.length) card.appendChild(rate);
-            card.appendChild(actions);
 
             if (p.products && p.products.length) {
                 var pd = document.createElement('details');
@@ -265,6 +307,37 @@
         });
     }
 
+    function loadProviders(cb) {
+        if (!window.ANJ) return cb();
+        window.ANJ.db.collection('enjezny_providers').where('published', '==', true).get().then(function (snap) {
+            snap.forEach(function (d) {
+                var v = d.data();
+                v.id = d.id;
+                var has = PROVIDERS.some(function (q) { return q.id === v.id; });
+                if (!has) PROVIDERS.push(v);
+            });
+        }).catch(function () { /* الدليل الثابت بيفضل شغال */ }).then(cb);
+    }
+
+    function loadContacts(cb) {
+        if (!window.ANJ || !SIGNED_IN) return cb();
+        window.ANJ.db.collection('enjezny_contacts').get().then(function (snap) {
+            snap.forEach(function (d) { CONTACTS[d.id] = d.data(); });
+        }).catch(function () { }).then(cb);
+    }
+
+    function boot() {
+        loadProviders(function () {
+            loadContacts(function () {
+                if (typeof renderCats === 'function' && document.getElementById('anj-cats')) {
+                    renderCats();
+                    renderChips();
+                    renderCards();
+                }
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var search = document.getElementById('anj-search');
         if (!search) return;
@@ -275,9 +348,41 @@
             state.query = search.value;
             renderCards();
         });
+        // البطاقات بتترسم على طول من القايمة الثابتة، وبعدين بتتزود باللي في Firestore
         renderCats();
         renderChips();
         renderCards();
+
+        if (window.ANJ) {
+            window.ANJ.auth.onAuthStateChanged(function (u) {
+                SIGNED_IN = !!u;
+                var bar = document.getElementById('anj-account');
+                if (bar) {
+                    bar.hidden = false;
+                    bar.innerHTML = '';
+                    var a = document.createElement('a');
+                    a.className = 'anj-btn';
+                    if (u) {
+                        a.href = 'account.html';
+                        a.textContent = 'حسابي';
+                    } else {
+                        a.href = 'login.html';
+                        a.textContent = 'دخول';
+                    }
+                    bar.appendChild(a);
+                    if (!u) {
+                        var b = document.createElement('a');
+                        b.className = 'anj-btn anj-btn-primary';
+                        b.href = 'signup.html';
+                        b.textContent = 'سجّل';
+                        bar.appendChild(b);
+                    }
+                }
+                boot();
+            });
+        } else {
+            boot();
+        }
     });
 
     if ('serviceWorker' in navigator) {
