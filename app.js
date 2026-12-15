@@ -88,13 +88,11 @@
         wa.textContent = 'واتساب';
         actions.appendChild(wa);
 
-        if (p.quote) {
+        if (p.quote || p.kind) {
             var qb = document.createElement('a');
             qb.className = 'anj-btn anj-btn-quote';
-            qb.href = 'https://wa.me/' + ph + '?text=' + encodeURIComponent('السلام عليكم، شفتكم على دليل أنجزني وحابب أطلب مقايسة من فضلكم');
-            qb.target = '_blank';
-            qb.rel = 'noopener';
-            qb.textContent = 'اطلب مقايسة';
+            qb.href = 'booking.html?company=' + encodeURIComponent(p.id);
+            qb.textContent = 'احجز ميعاد مقايسة';
             actions.appendChild(qb);
         }
 
