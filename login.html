@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دخول · إنجزني</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=21">
+<style>
+.anj-form{display:block;max-width:520px;margin:0 auto}
+.anj-form label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
+.anj-form input{width:100%;padding:13px 14px;border:1px solid #d8d4cc;border-radius:12px;font-family:inherit;font-size:16px;background:#fff;color:#1c1917}
+.anj-form input:focus{outline:2px solid #0f766e;border-color:#0f766e}
+.anj-hint{font-size:13.5px;color:#6f6a63;margin:6px 0 0;line-height:1.7}
+.anj-msg{margin:16px 0 0;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.7}
+.anj-msg.err{background:#fdecea;color:#8a1c12}
+.anj-msg.ok{background:#e8f5f2;color:#0f5f59}
+.anj-link{display:inline-block;margin-top:10px;color:#0f766e;font-weight:700}
+</style>
+</head>
+<body>
+<div class="anj-shell">
+<header>
+    <h1 class="anj-header-title"><a href="index.html"><img class="anj-header-logo" src="logo-header.png" alt="إنجزني" width="320"></a></h1>
+</header>
+<nav class="anj-nav" aria-label="صفحات التطبيق">
+    <a href="index.html">الرئيسية</a>
+    <a href="signup.html">تسجيل جديد</a>
+</nav>
+
+<section class="anj-group">
+    <p class="anj-label">دخول</p>
+    <h2 class="anj-heading">ادخل على حسابك</h2>
+    <p class="anj-p">بعد الدخول بتشوف أرقام الصنايعية والمحلات والشركات وتقدر تكلمهم أو تبعتلهم واتساب.</p>
+
+    <form class="anj-form" id="f">
+        <label for="email">الإيميل</label>
+        <input id="email" type="email" required dir="ltr" autocomplete="email" placeholder="name@example.com">
+        <label for="pass">كلمة السر</label>
+        <input id="pass" type="password" required autocomplete="current-password">
+        <p class="anj-msg" id="msg" hidden></p>
+        <p><button class="anj-btn anj-btn-primary" type="submit" id="go" style="width:100%;margin-top:16px">ادخل</button></p>
+        <p><a class="anj-link" href="reset.html">نسيت كلمة السر؟</a></p>
+    </form>
+
+    <p class="anj-p" style="margin-top:16px">لسه معندكش حساب؟ <a class="anj-link" href="signup.html">سجّل من هنا</a></p>
+</section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fb.js"></script>
+<script>
+(function () {
+    var msg = document.getElementById('msg');
+    function show(t, ok) {
+        msg.hidden = false;
+        msg.className = 'anj-msg ' + (ok ? 'ok' : 'err');
+        msg.textContent = t;
+    }
+    window.ANJ.auth.onAuthStateChanged(function (u) {
+        if (u) location.replace('index.html');
+    });
+    document.getElementById('f').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var go = document.getElementById('go');
+        go.disabled = true;
+        go.textContent = 'بندخل...';
+        window.ANJ.auth.signInWithEmailAndPassword(
+            document.getElementById('email').value.trim(),
+            document.getElementById('pass').value
+        ).then(function () {
+            location.replace('index.html');
+        }).catch(function (err) {
+            show(window.ANJ.err(err));
+            go.disabled = false;
+            go.textContent = 'ادخل';
+        });
+    });
+})();
+</script>
+</body>
+</html>
