@@ -1,5 +1,5 @@
 // إنجزني service worker: كاش بسيط عشان التطبيق يفتح بسرعة ويشتغل لو النت ضعيف.
-const CACHE = 'anjezny-v41';
+const CACHE = 'anjezny-v42';
 const SHELL = [
     './',
     'index.html',
@@ -11,6 +11,8 @@ const SHELL = [
     'login.html',
     'reset.html',
     'account.html',
+    'booking.html',
+    'company.html',
     'providers.js',
     'reviews.js',
     'requests.js',
