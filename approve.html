@@ -80,7 +80,7 @@
         if (!u) return;
         document.getElementById('gin').hidden = true;
         document.getElementById('lead').textContent = 'داخل بصفة: ' + u.email;
-        window.ANJ.db.collection('enjezny_pending').where('status', '==', 'جديد').get().then(function (s) {
+        window.ANJ.db.collection('enjezny_pending').get().then(function (s) {
             if (s.empty) { show('مفيش طلبات جديدة دلوقتي.', true); return; }
             s.forEach(function (doc) {
                 var d = doc.data();
@@ -100,6 +100,10 @@
                 ph.dir = 'ltr';
                 r3.appendChild(ph);
                 c.appendChild(r3);
+                var st = el('div', 'anj-row');
+                st.appendChild(el('span', '', 'الحالة'));
+                st.appendChild(el('b', '', d.status || 'جديد'));
+                c.appendChild(st);
                 var b = el('button', 'anj-btn anj-btn-primary', 'انشر في الدليل');
                 b.style.width = '100%';
                 b.style.marginTop = '10px';
