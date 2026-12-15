@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حجز ميعاد · إنجزني</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=22">
+<style>
+[hidden]{display:none!important}
+.anj-form{display:block;max-width:560px;margin:0 auto}
+.anj-form label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
+.anj-form input,.anj-form select,.anj-form textarea{width:100%;padding:13px 14px;border:1px solid #d8d4cc;border-radius:12px;font-family:inherit;font-size:16px;background:#fff;color:#1c1917}
+.anj-form textarea{min-height:76px;resize:vertical}
+.anj-form input:focus,.anj-form select:focus,.anj-form textarea:focus{outline:2px solid #0f766e;border-color:#0f766e}
+.anj-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.anj-pick{padding:13px 8px;border:2px solid #d8d4cc;border-radius:12px;background:#fff;font-family:inherit;font-size:15px;font-weight:700;color:#1c1917;cursor:pointer}
+.anj-pick.is-on{border-color:#0f766e;background:#e8f5f2;color:#0f5f59}
+.anj-hint{font-size:13.5px;color:#6f6a63;margin:6px 0 0;line-height:1.7}
+.anj-msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.7}
+.anj-msg.err{background:#fdecea;color:#8a1c12}
+.anj-msg.ok{background:#e8f5f2;color:#0f5f59}
+.anj-who{background:#fff;border:1px solid #e6e3dd;border-radius:14px;padding:14px;margin:0 0 18px}
+</style>
+</head>
+<body>
+<div class="anj-shell">
+<header>
+    <h1 class="anj-header-title"><a href="index.html"><img class="anj-header-logo" src="logo-header.png" alt="إنجزني" width="320"></a></h1>
+</header>
+<nav class="anj-nav" aria-label="صفحات التطبيق">
+    <a href="index.html">الرئيسية</a>
+    <a href="account.html">حسابي</a>
+</nav>
+
+<section class="anj-group">
+    <p class="anj-label">ميعاد</p>
+    <h2 class="anj-heading">احجز ميعاد مقايسة</h2>
+    <div class="anj-who" id="who">بنجهّز بيانات الشركة...</div>
+
+    <form class="anj-form" id="f" hidden>
+        <label>عايز إيه؟</label>
+        <div class="anj-picks" id="kinds">
+            <button type="button" class="anj-pick is-on" data-k="مقايسة">مقايسة</button>
+            <button type="button" class="anj-pick" data-k="معاينة">معاينة</button>
+        </div>
+
+        <label for="day">اليوم</label>
+        <select id="day"></select>
+
+        <label for="slot">الميعاد</label>
+        <select id="slot">
+            <option>١١ الصبح</option>
+            <option selected>١ الضهر</option>
+            <option>٣ العصر</option>
+            <option>٥ المغرب</option>
+        </select>
+
+        <label for="area">المكان</label>
+        <input id="area" placeholder="العنوان أو المنطقة اللي هيجيلها">
+
+        <label for="note">تفاصيل تساعدهم</label>
+        <textarea id="note" placeholder="مثال: شقة ١٢٠ متر عايزة تشطيب كامل"></textarea>
+
+        <label for="name">اسمك</label>
+        <input id="name" required>
+
+        <label for="mobile">موبايلك</label>
+        <input id="mobile" required inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx">
+
+        <p class="anj-msg" id="msg" hidden></p>
+        <p><button class="anj-btn anj-btn-primary" type="submit" id="go" style="width:100%;margin-top:16px">ابعت الطلب</button></p>
+    </form>
+
+    <p class="anj-p" id="need">لازم تدخل الأول عشان تحجز. <a href="login.html" style="color:#0f766e;font-weight:700">دخول</a></p>
+</section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fb.js"></script>
+<script>
+(function () {
+    var pid = new URLSearchParams(location.search).get('company') || '';
+    var prov = null, kind = 'مقايسة';
+    var who = document.getElementById('who');
+    var f = document.getElementById('f');
+    var msg = document.getElementById('msg');
+    var AR = '٠١٢٣٤٥٦٧٨٩';
+    function ar(n) { return String(n).split('').map(function (c) { return AR[+c] || c; }).join(''); }
+    function show(t, ok) {
+        msg.hidden = false;
+        msg.className = 'anj-msg ' + (ok ? 'ok' : 'err');
+        msg.textContent = t;
+    }
+
+    // الأيام الجاية، بالأرقام العربية
+    var days = [];
+    (function () {
+        var sel = document.getElementById('day');
+        var names = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+        var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        for (var i = 1; i <= 7; i++) {
+            var d = new Date();
+            d.setDate(d.getDate() + i);
+            var label = names[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + months[d.getMonth()];
+            days.push(label);
+            var o = document.createElement('option');
+            o.textContent = label;
+            sel.appendChild(o);
+        }
+    })();
+
+    document.getElementById('kinds').addEventListener('click', function (e) {
+        var b = e.target.closest('.anj-pick');
+        if (!b) return;
+        kind = b.getAttribute('data-k');
+        [].forEach.call(this.children, function (c) { c.classList.toggle('is-on', c === b); });
+    });
+
+    if (!pid) {
+        who.textContent = 'مفيش شركة محددة. ارجع للدليل واختار الشركة الأول.';
+        document.getElementById('need').hidden = false;
+        return;
+    }
+
+    window.ANJ.db.collection('enjezny_providers').doc(pid).get().then(function (d) {
+        if (!d.exists) { who.textContent = 'الشركة دي مش موجودة في الدليل.'; return; }
+        prov = d.data();
+        prov.id = d.id;
+        who.textContent = prov.name + ' · ' + (prov.kind || '') + (prov.area ? ' · ' + prov.area : '');
+    }).catch(function () { who.textContent = 'مش قادرين نجيب بيانات الشركة.'; });
+
+    window.ANJ.auth.onAuthStateChanged(function (u) {
+        if (!u) { document.getElementById('need').hidden = false; f.hidden = true; return; }
+        document.getElementById('need').hidden = true;
+        f.hidden = false;
+        window.ANJ.db.collection('enjezny_users').doc(u.uid).get().then(function (d) {
+            if (!d.exists) return;
+            var v = d.data();
+            document.getElementById('name').value = v.name || '';
+            document.getElementById('mobile').value = v.mobile || '';
+        });
+    });
+
+    f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var u = window.ANJ.auth.currentUser;
+        if (!u) { show('ادخل الأول.'); return; }
+        var mobile = document.getElementById('mobile').value.trim();
+        if (!/^01[0-9]{9}$/.test(mobile)) { show('اكتب رقم موبايل مصري صح.'); return; }
+        var go = document.getElementById('go');
+        go.disabled = true;
+        go.textContent = 'بنبعت...';
+        window.ANJ.db.collection('enjezny_bookings').add({
+            customerUid: u.uid,
+            customerName: document.getElementById('name').value.trim(),
+            customerMobile: mobile,
+            companyId: pid,
+            companyUid: (prov && prov.uid) ? prov.uid : '',
+            companyName: (prov && prov.name) ? prov.name : '',
+            kind: kind,
+            day: document.getElementById('day').value,
+            slot: document.getElementById('slot').value,
+            area: document.getElementById('area').value.trim(),
+            note: document.getElementById('note').value.trim(),
+            status: 'جديد',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function () {
+            show('تم. الطلب وصل للشركة على طول، وإنجزني شايفه معاها. هتتابع حالة الطلب من «حسابي».', true);
+            go.textContent = 'اتبعت';
+            setTimeout(function () { location.href = 'account.html'; }, 2600);
+        }).catch(function (err) {
+            show(window.ANJ.err(err));
+            go.disabled = false;
+            go.textContent = 'ابعت الطلب';
+        });
+    });
+})();
+</script>
+</body>
+</html>
