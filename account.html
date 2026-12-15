@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حسابي · إنجزني</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=21">
+<style>
+.anj-form{display:block;max-width:520px;margin:0 auto}
+.anj-form label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
+.anj-form input{width:100%;padding:13px 14px;border:1px solid #d8d4cc;border-radius:12px;font-family:inherit;font-size:16px;background:#fff;color:#1c1917}
+.anj-form input[readonly]{background:#f1efeb;color:#6f6a63}
+.anj-hint{font-size:13.5px;color:#6f6a63;margin:6px 0 0;line-height:1.7}
+.anj-msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.7}
+.anj-msg.err{background:#fdecea;color:#8a1c12}
+.anj-msg.ok{background:#e8f5f2;color:#0f5f59}
+.anj-stat{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eceae5;font-size:15px}
+.anj-stat:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<div class="anj-shell">
+<header>
+    <h1 class="anj-header-title"><a href="index.html"><img class="anj-header-logo" src="logo-header.png" alt="إنجزني" width="320"></a></h1>
+</header>
+<nav class="anj-nav" aria-label="صفحات التطبيق">
+    <a href="index.html">الرئيسية</a>
+    <a href="#" id="out">خروج</a>
+</nav>
+
+<section class="anj-group">
+    <p class="anj-label">حسابي</p>
+    <h2 class="anj-heading" id="hello">حسابي</h2>
+    <p class="anj-p" id="lead">بياناتك اللي بتدخل بيها. مفيش حد بيشوفها غيرك.</p>
+
+    <div id="body" hidden>
+        <form class="anj-form" id="f">
+            <label for="name">الاسم</label>
+            <input id="name">
+            <label for="mobile">الموبايل</label>
+            <input id="mobile" dir="ltr" readonly>
+            <p class="anj-hint">الرقم ده هو اللي بيدخل بيه حسابك، فلو اتغير كلم إنجزني وهو يعدله.</p>
+            <label for="email">الإيميل</label>
+            <input id="email" dir="ltr" readonly>
+            <label for="type">نوع الحساب</label>
+            <input id="type" readonly>
+            <p class="anj-msg" id="msg" hidden></p>
+            <p><button class="anj-btn anj-btn-primary" type="submit" style="width:100%;margin-top:16px">حفظ الاسم</button></p>
+        </form>
+
+        <div class="anj-group" style="margin-top:22px">
+            <h3 class="anj-heading" style="font-size:19px">كلمة السر</h3>
+            <p class="anj-p">هنبعتلك لينك على إيميلك تغيّر منه كلمة السر.</p>
+            <p><button class="anj-btn anj-btn-primary" id="pw" style="width:100%">ابعتلي لينك تغيير كلمة السر</button></p>
+        </div>
+
+        <div class="anj-group" id="prov" hidden style="margin-top:22px">
+            <h3 class="anj-heading" style="font-size:19px">بطاقتك في الدليل</h3>
+            <div class="anj-stat"><span>الحالة</span><b id="pstat">—</b></div>
+            <div class="anj-stat"><span>الصنف</span><span id="ptrade">—</span></div>
+            <div class="anj-stat"><span>المنطقة</span><span id="parea">—</span></div>
+            <p class="anj-hint" id="pnote"></p>
+        </div>
+    </div>
+
+    <p class="anj-p" id="need" hidden>محتاج تدخل الأول. <a href="login.html" style="color:#0f766e;font-weight:700">دخول</a></p>
+</section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="fb.js"></script>
+<script>
+(function () {
+    var msg = document.getElementById('msg');
+    function show(t, ok) {
+        msg.hidden = false;
+        msg.className = 'anj-msg ' + (ok ? 'ok' : 'err');
+        msg.textContent = t;
+    }
+    document.getElementById('out').addEventListener('click', function (e) {
+        e.preventDefault();
+        window.ANJ.auth.signOut().then(function () { location.href = 'index.html'; });
+    });
+
+    window.ANJ.auth.onAuthStateChanged(function (u) {
+        if (!u) {
+            document.getElementById('need').hidden = false;
+            document.getElementById('lead').hidden = true;
+            return;
+        }
+        document.getElementById('body').hidden = false;
+        document.getElementById('email').value = u.email || '';
+        window.ANJ.db.collection('enjezny_users').doc(u.uid).get().then(function (d) {
+            if (!d.exists) return;
+            var v = d.data();
+            document.getElementById('name').value = v.name || '';
+            document.getElementById('mobile').value = v.mobile || '';
+            document.getElementById('type').value = v.type || '';
+            document.getElementById('hello').textContent = 'أهلاً ' + (v.name || '');
+            if (v.type && v.type !== 'عميل') {
+                document.getElementById('prov').hidden = false;
+                window.ANJ.db.collection('enjezny_pending').where('uid', '==', u.uid).limit(1).get().then(function (s) {
+                    if (s.empty) return;
+                    var p = s.docs[0].data();
+                    document.getElementById('ptrade').textContent = p.trade || '—';
+                    document.getElementById('parea').textContent = p.area || '—';
+                    document.getElementById('pstat').textContent = p.status || 'جديد';
+                    document.getElementById('pnote').textContent = (p.status === 'منشور')
+                        ? 'بطاقتك ظاهرة في الدليل، والمسجلين بيشوفوا رقمك.'
+                        : 'لسه مستنية موافقة إنجزني. أول ما تتنشر هتلاقيها في الدليل.';
+                });
+            }
+        });
+
+        document.getElementById('f').addEventListener('submit', function (e) {
+            e.preventDefault();
+            window.ANJ.db.collection('enjezny_users').doc(u.uid).update({
+                name: document.getElementById('name').value.trim()
+            }).then(function () { show('تم حفظ الاسم.', true); })
+              .catch(function (err) { show(window.ANJ.err(err)); });
+        });
+
+        document.getElementById('pw').addEventListener('click', function () {
+            window.ANJ.auth.sendPasswordResetEmail(u.email).then(function () {
+                show('بعتنا اللينك على ' + u.email + '. بص في الوارد وفي الـ Spam.', true);
+            }).catch(function (err) { show(window.ANJ.err(err)); });
+        });
+    });
+})();
+</script>
+</body>
+</html>
