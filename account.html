@@ -58,6 +58,11 @@
             <p><button class="anj-btn anj-btn-primary" id="pw" style="width:100%">ابعتلي لينك تغيير كلمة السر</button></p>
         </div>
 
+        <div class="anj-group" id="bks" hidden style="margin-top:22px">
+            <h3 class="anj-heading" style="font-size:19px">مواعيدي</h3>
+            <div id="bkslist"></div>
+        </div>
+
         <div class="anj-group" id="prov" hidden style="margin-top:22px">
             <h3 class="anj-heading" style="font-size:19px">بطاقتك في الدليل</h3>
             <div class="anj-stat"><span>الحالة</span><b id="pstat">—</b></div>
@@ -125,6 +130,30 @@
             }).then(function () { show('تم حفظ الاسم.', true); })
               .catch(function (err) { show(window.ANJ.err(err)); });
         });
+
+        window.ANJ.db.collection('enjezny_bookings').where('customerUid', '==', u.uid).get().then(function (bs) {
+            if (bs.empty) return;
+            document.getElementById('bks').hidden = false;
+            var box = document.getElementById('bkslist');
+            var rows = [];
+            bs.forEach(function (d) { rows.push(d); });
+            rows.sort(function (a, b) {
+                var ta = a.data().createdAt, tb = b.data().createdAt;
+                return (tb && tb.seconds ? tb.seconds : 0) - (ta && ta.seconds ? ta.seconds : 0);
+            });
+            rows.forEach(function (doc) {
+                var d = doc.data();
+                var card = document.createElement('div');
+                card.className = 'anj-stat';
+                var l = document.createElement('span');
+                l.textContent = (d.companyName || 'شركة') + ' · ' + (d.day || '') + ' ' + (d.slot || '');
+                var st = document.createElement('b');
+                st.textContent = d.status || 'جديد';
+                card.appendChild(l);
+                card.appendChild(st);
+                box.appendChild(card);
+            });
+        }).catch(function () { });
 
         document.getElementById('pw').addEventListener('click', function () {
             window.ANJ.auth.sendPasswordResetEmail(u.email).then(function () {
